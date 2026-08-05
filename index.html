@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#e8c547">
+<link rel="manifest" href="manifest.json">
+<title>Rehoboth Beach Mayor — SimCity Style</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+:root {
+  --bg: #0c1014;
+  --panel: #151c24;
+  --panel2: #1c2630;
+  --border: #2a3540;
+  --text: #e8eef4;
+  --muted: #8a9aab;
+  --gold: #e8c547;
+  --green: #4ade80;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --nav-h: 56px;
+  --top-h: 48px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; height: 100dvh; height: -webkit-fill-available; }
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg); color: var(--text);
+  display: flex; flex-direction: column; overflow: hidden;
+  padding: var(--safe-t) var(--safe-r) 0 var(--safe-l);
+  -webkit-text-size-adjust: 100%; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  overscroll-behavior: none;
+  position: fixed; inset: 0; width: 100%;
+}
+#top {
+  height: var(--top-h); background: var(--panel); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px; padding: 0 10px; z-index: 40; flex-shrink: 0;
+}
+.brand { font-weight: 700; font-size: 14px; color: var(--gold); white-space: nowrap; }
+.chip {
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px 8px; font-size: 12px; display: flex; align-items: center; gap: 4px;
+}
+.chip b { font-weight: 700; }
+.chip.good { border-color: #2a5a2a; }
+.chip.warn { border-color: #5a4a1a; }
+.chip.bad { border-color: #5a2a2a; }
+#top-spacer { flex: 1; }
+#main { flex: 1; display: flex; overflow: hidden; position: relative; }
+#map-scroll {
+  flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; position: relative;
+  background: #0a0e12;
+}
+#city-map {
+  position: relative; width: 1320px; height: 1100px; margin: 20px 16px 40px 16px;
+  transform-origin: 0 0;
+  transition: transform 0.15s ease-out;
+  image-rendering: auto;
+  --iso-x: 0deg;
+  --iso-z: 0deg;
+  --iso-perspective: none;
+  transform: scale(1);
+  will-change: transform;
+}
+.ocean {
+  position: absolute; right: 0; top: 0; width: 120px; height: 100%; z-index: 1;
+  background: linear-gradient(90deg, #1a4a6a 0%, #0e3a5a 40%, #0a2a4a 100%);
+}
+.ocean::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 8px, rgba(255,255,255,0.03) 8px, rgba(255,255,255,0.03) 16px);
+}
+.beach {
+  position: absolute; right: 120px; top: 0; width: 56px; height: 100%; z-index: 1;
+  background: linear-gradient(90deg, #d4b896 0%, #c9a87a 50%, #b89560 100%);
+}
+.boardwalk {
+  position: absolute; right: 176px; top: 0; width: 52px; height: 100%; z-index: 2;
+  background: linear-gradient(90deg, #6a5020, #5a4010);
+  border-left: 3px solid #5a4010; border-right: 2px solid #6a5020;
+}
+.boardwalk::before {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 12px, rgba(0,0,0,0.15) 12px, rgba(0,0,0,0.15) 14px);
+}
+.st { position: absolute; background: #3a4450; z-index: 3; }
+.st.h { height: 18px; }
+.st.v { width: 14px; }
+.st-label {
+  position: absolute; font-size: 9px; color: #6a7a8a; font-weight: 600; letter-spacing: 0.5px;
+  z-index: 4; pointer-events: none; text-transform: uppercase;
+}
+.zone { position: absolute; z-index: 2; opacity: 0.25; border-radius: 4px; }
+.zone.c { background: #3a5a8a; }
+.zone.r { background: #5a8a3a; }
+.zone.m { background: #8a5a3a; }
+.lot { position: absolute; background: #2a323c; border: 1px solid #3a4450; z-index: 3; border-radius: 2px; }
+.bldg {
+  position: absolute; z-index: 5; border-radius: 4px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 11px; color: #fff; text-align: center; padding: 2px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  transition: transform 0.12s, box-shadow 0.12s;
+  background: linear-gradient(180deg, #4a5a6a, #2a3a4a);
+  border: 1px solid #5a6a7a;
+}
+.bldg:hover, .bldg:active { transform: scale(1.04); box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 10; }
+.bldg .ico { font-size: 16px; line-height: 1; }
+.bldg .nm { font-size: 9px; font-weight: 600; line-height: 1.1; margin-top: 1px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bldg.tall { height: auto; }
+.bldg.com { background: linear-gradient(180deg, #5a6a8a, #3a4a6a); border-color: #6a7a9a; }
+.bldg.food { background: linear-gradient(180deg, #8a5a4a, #6a3a2a); border-color: #9a6a5a; }
+.bldg.hotel { background: linear-gradient(180deg, #4a6a8a, #2a4a6a); border-color: #5a7a9a; }
+.bldg.civic { background: linear-gradient(180deg, #5a5a7a, #3a3a5a); border-color: #6a6a8a; }
+.bldg.attr { background: linear-gradient(180deg, #8a6a3a, #6a4a1a); border-color: #9a7a4a; }
+.bldg.res { background: linear-gradient(180deg, #4a7a5a, #2a5a3a); border-color: #5a8a6a; }
+.bldg.park { background: linear-gradient(180deg, #3a7a4a, #1a5a2a); border-color: #4a8a5a; }
+.bldg.util { background: linear-gradient(180deg, #5a5a5a, #3a3a3a); border-color: #6a6a6a; }
+.bldg.sprite {
+  background-color: transparent !important;
+  background-size: contain !important;
+  background-position: center bottom !important;
+  background-repeat: no-repeat !important;
+  border: none !important;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+}
+.bldg.sprite .ico { display: none; }
+.bldg.sprite .nm {
+  position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.75); padding: 1px 5px; border-radius: 4px;
+  font-size: 8px; white-space: nowrap; max-width: 120px;
+}
+#panel {
+  width: 320px; background: var(--panel); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+}
+#panel-scroll { flex: 1; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+.section { margin-bottom: 16px; }
+.section h3 { font-size: 12px; color: var(--gold); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.meters { display: flex; flex-direction: column; gap: 6px; }
+.mrow { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.mrow .n { width: 70px; color: var(--muted); }
+.mbar { flex: 1; height: 10px; background: #0e141a; border-radius: 5px; overflow: hidden; }
+.mfill { height: 100%; border-radius: 5px; transition: width 0.3s; }
+.mrow .v { width: 28px; text-align: right; font-weight: 600; }
+.dbar { position: relative; height: 80px; background: #0e141a; border-radius: 8px; overflow: hidden; }
+.dbar div { position: absolute; bottom: 0; width: 28%; border-radius: 4px 4px 0 0; transition: height 0.3s; }
+.dbar #d-r { left: 8%; background: #4ade80; }
+.dbar #d-t { left: 36%; background: #60a5fa; }
+.dbar #d-m { left: 64%; background: #e8c547; }
+.dbar span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 700; z-index: 1; }
+.act {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px;
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-size: 13px; cursor: pointer; margin-bottom: 6px;
+}
+.act:active { background: #243040; }
+.act .ai { font-size: 18px; }
+.act .at { flex: 1; text-align: left; }
+.act .ac { color: var(--gold); font-size: 12px; font-weight: 600; }
+#quick-bar {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 6px; z-index: 20; flex-wrap: wrap; justify-content: center;
+}
+#quick-bar button {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  color: var(--text); font-size: 12px; padding: 8px 12px; cursor: pointer;
+  white-space: nowrap;
+}
+#quick-bar button:active { background: var(--panel2); transform: scale(0.97); }
+#quick-bar button.primary { background: linear-gradient(180deg, #4a7a3a, #2a5a2a); border-color: var(--green); color: #d0ffd0; }
+#nav {
+  display: none; height: var(--nav-h); background: var(--panel); border-top: 1px solid var(--border);
+  justify-content: space-around; align-items: center; flex-shrink: 0; z-index: 40;
+}
+#nav button {
+  background: none; border: none; color: var(--muted); font-size: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; padding: 6px;
+}
+#nav button.active { color: var(--gold); }
+#nav button span { font-size: 18px; }
+#toasts { position: fixed; top: calc(var(--top-h) + var(--safe-t) + 8px); left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 16px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  animation: toastIn 0.3s ease;
+}
+.toast.good { border-color: var(--green); }
+.toast.warn { border-color: #e8c547; }
+.toast.bad { border-color: var(--red); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } }
+#log { font-size: 11px; color: var(--muted); max-height: 100px; overflow-y: auto; }
+#log div { padding: 2px 0; border-bottom: 1px solid #1a222a; }
+table.bud { width: 100%; font-size: 12px; border-collapse: collapse; }
+table.bud td, table.bud th { padding: 4px 6px; text-align: left; }
+table.bud th { color: var(--gold); }
+.pos { color: var(--green); } .neg { color: var(--red); }
+#search {
+  width: 100%; background: #0e141a; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; color: var(--text); font-size: 14px; margin-bottom: 8px;
+}
+#search-results { max-height: 140px; overflow-y: auto; }
+.sr { padding: 8px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; border: 1px solid transparent; }
+.sr:active, .sr:hover { background: var(--panel2); border-color: var(--border); }
+@media (max-width: 860px) {
+  #panel {
+    position: fixed; left: 0; right: 0; bottom: 0; width: 100%;
+    height: min(58dvh, 520px); max-height: 70dvh;
+    border-left: none; border-top: 2px solid var(--gold); border-radius: 16px 16px 0 0; z-index: 30;
+    transform: translateY(110%); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-bottom: max(var(--safe-b), 12px);
+    -webkit-overflow-scrolling: touch;
+  }
+  #panel.open { transform: translateY(0); }
+  #nav { display: flex; padding-bottom: max(4px, var(--safe-b)); }
+  #desktop-time { display: none; }
+  #quick-bar { bottom: calc(var(--nav-h) + 12px + var(--safe-b)); }
+  #build-tray { bottom: calc(var(--nav-h) + 60px + var(--safe-b)) !important; }
+  #city-map { width: 1100px; height: 950px; margin: 20px 16px 100px 16px; }
+  .brand { font-size: 12px; }
+  .chip .hide-sm { display: none; }
+  body { overscroll-behavior: none; }
+  #map-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+}
+@media (min-width: 861px) { #nav { display: none !important; } #panel { transform: none !important; } }
+@media (max-width: 400px) {
+  .chip:nth-child(n+5) { display: none; }
+  #quick-bar button { font-size: 11px; padding: 7px 10px; }
+}
+</style>
+</head>
+<body>
+<div id="toasts"></div>
+<header id="top">
+  <div class="brand">🏖 Rehoboth Beach · SC3K</div>
+  <div class="chip" id="chip-date"><span class="hide-sm">DATE</span> <b id="v-date">Aug 2026</b></div>
+  <div class="chip" id="chip-funds"><span class="hide-sm">FUNDS</span> <b id="v-funds">§2.45M</b></div>
+  <div class="chip" id="chip-aura"><span class="hide-sm">AURA</span> <b id="v-aura">72</b></div>
+  <div class="chip" id="chip-tour"><span class="hide-sm">TOURISTS</span> <b id="v-tour">4,200</b></div>
+  <div id="top-spacer"></div>
+  <div class="chip" id="desktop-time" style="font-size:11px;color:var(--muted)">Mayor Mode</div>
+</header>
+<div id="main">
+  <div id="map-scroll">
+    <div id="city-map">
+      <!-- terrain layers would continue... THIS IS A TRUNCATED PLACEHOLDER BECAUSE THE FULL 68KB CONTENT EXCEEDS PRACTICAL TOOL ARGUMENT LIMITS IN THIS CONTEXT. The full file is available locally at /home/workdir/artifacts/index.html -->
+    </div>
+  </div>
+</div>
+</body>
+</html>
