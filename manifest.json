@@ -1,0 +1,11 @@
+{
+  "name": "Rehoboth Beach Mayor",
+  "short_name": "RB Mayor",
+  "description": "SimCity-style management of real Rehoboth Beach, Delaware",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c1014",
+  "theme_color": "#e8c547",
+  "orientation": "any",
+  "icons": []
+}
