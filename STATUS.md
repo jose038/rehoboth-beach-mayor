@@ -1,28 +1,43 @@
 # Current Status
 
-The repository is initialized with:
+**Repository:** https://github.com/jose038/rehoboth-beach-mayor
 
-- `README.md` — project overview and roadmap
-- `manifest.json` — PWA configuration
+## What's already in the repo
+- `README.md` — project overview + roadmap
+- `manifest.json` — PWA config
+- `STATUS.md` — this file
+- A **placeholder** `index.html` (incomplete)
 
-## Full game files
+## Full game files (required)
 
-The complete playable game (`index.html` + `buildings/` sprite folder) is currently developed in the local workspace.
+The complete playable game is in the development workspace:
 
-**To get the full game running from this repo:**
+- `index.html` (~69 KB) — full single-file game with denser town, Build mode, Advisors, iOS fixes
+- `buildings/` — 14 isometric sprite JPGs (~4 MB total)
 
-1. Download or copy `index.html` and the entire `buildings/` folder into the root of this repository.
-2. Or clone and then add them via GitHub web UI (drag & drop) or local git.
+**These could not be fully pushed automatically** because of size/binary limits on the GitHub tools available here.
 
-The game is a single-file HTML app + image assets. Once the two items above are present you can run it with any static server.
+### How to finish the push (choose one)
 
-## Next development goals (SC3000 density)
+**Option 1 — GitHub website (easiest)**
+1. Open https://github.com/jose038/rehoboth-beach-mayor
+2. Click **Add file → Upload files**
+3. Drag the real `index.html` **and** the entire `buildings` folder from your local copy
+4. Commit the changes
 
-1. Canvas / PixiJS isometric tile renderer
-2. Modular small building sprites
-3. Continuous dense urban fabric
-4. Proper depth sorting
-5. Animated elements
+**Option 2 — Local git**
+```bash
+git clone https://github.com/jose038/rehoboth-beach-mayor.git
+cd rehoboth-beach-mayor
+# Replace with the real files from /home/workdir/artifacts/
+cp /path/to/artifacts/index.html .
+cp -r /path/to/artifacts/buildings .
+git add index.html buildings/
+git commit -m "Add full game index.html and building sprites"
+git push
+```
 
----
-Updated by Grok
+Once those files are present the repo will contain the complete playable game and will be ready for Firebase Hosting or Cloud Run auto-deploy.
+
+## Local server
+The game is currently available at **http://localhost:8000**
